@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gannitello Arena — Scoreboard</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#050608" />
+  <link rel="stylesheet" href="styles.css?v=10" />
+</head>
+<body class="frame-preview-on" data-theme="clash">
+  <!-- Wall Preview & Variation Switcher Bar (Hidden in ?kiosk=1 mode) -->
+  <div class="preview-toolbar" id="previewToolbar">
+    <div class="preview-toolbar-left">
+      <span class="preview-pill">21.5" Frame Preview</span>
+      <div class="theme-switcher" role="group" aria-label="Layout variations">
+        <button class="theme-chip active" data-theme-choice="clash">1 · Pure Split</button>
+        <button class="theme-chip" data-theme-choice="swiss">2 · Swiss Poster</button>
+        <button class="theme-chip" data-theme-choice="jumbotron">3 · Arena Jumbotron</button>
+      </div>
+    </div>
+    <div class="preview-toolbar-right">
+      <button class="toolbar-btn" id="btnToggleBezel">Kiosk View</button>
+      <button class="toolbar-btn" id="btnBrowserFullscreen">Fullscreen</button>
+    </div>
+  </div>
+
+  <!-- Physical Art Frame Preview Stage -->
+  <div class="wall-stage">
+    <div class="picture-frame" id="pictureFrame">
+      <div class="frame-matte">
+        <main class="arena-screen" id="arenaScreen">
+          <!-- Confetti Canvas -->
+          <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+          <!-- SLEEK TOP BEZEL BAR: GANNITELLO ARENA (C) · TOOLS (R) -->
+          <header class="arena-header">
+            <div class="header-spacer" aria-hidden="true"></div>
+
+            <div class="arena-marquee">
+              <!-- Crisp American Flag -->
+              <svg class="marquee-flag" viewBox="0 0 60 36" aria-label="American Flag" role="img">
+                <defs><clipPath id="hdr-us"><rect width="60" height="36" rx="4"/></clipPath></defs>
+                <g clip-path="url(#hdr-us)">
+                  <rect width="60" height="36" fill="#FFFFFF"/>
+                  <rect y="0" width="60" height="2.77" fill="#B22234"/>
+                  <rect y="5.54" width="60" height="2.77" fill="#B22234"/>
+                  <rect y="11.08" width="60" height="2.77" fill="#B22234"/>
+                  <rect y="16.62" width="60" height="2.77" fill="#B22234"/>
+                  <rect y="22.15" width="60" height="2.77" fill="#B22234"/>
+                  <rect y="27.69" width="60" height="2.77" fill="#B22234"/>
+                  <rect y="33.23" width="60" height="2.77" fill="#B22234"/>
+                  <rect width="26" height="19.4" fill="#3C3B6E"/>
+                  <g fill="#FFFFFF">
+                    <circle cx="4.5" cy="3.8" r="1.1"/><circle cx="9.8" cy="3.8" r="1.1"/><circle cx="15.2" cy="3.8" r="1.1"/><circle cx="20.8" cy="3.8" r="1.1"/>
+                    <circle cx="7.2" cy="7.5" r="1.1"/><circle cx="12.5" cy="7.5" r="1.1"/><circle cx="18" cy="7.5" r="1.1"/>
+                    <circle cx="4.5" cy="11.2" r="1.1"/><circle cx="9.8" cy="11.2" r="1.1"/><circle cx="15.2" cy="11.2" r="1.1"/><circle cx="20.8" cy="11.2" r="1.1"/>
+                    <circle cx="7.2" cy="15" r="1.1"/><circle cx="12.5" cy="15" r="1.1"/><circle cx="18" cy="15" r="1.1"/>
+                  </g>
+                </g>
+                <rect x="0.6" y="0.6" width="58.8" height="34.8" rx="3.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
+              </svg>
+
+              <h1 class="arena-title">GANNITELLO ARENA</h1>
+
+              <!-- Crisp Italian Flag -->
+              <svg class="marquee-flag" viewBox="0 0 60 36" aria-label="Italian Flag" role="img">
+                <defs><clipPath id="hdr-it"><rect width="60" height="36" rx="4"/></clipPath></defs>
+                <g clip-path="url(#hdr-it)">
+                  <rect x="0" width="20" height="36" fill="#009246"/>
+                  <rect x="20" width="20" height="36" fill="#FFFFFF"/>
+                  <rect x="40" width="20" height="36" fill="#CE2B37"/>
+                </g>
+                <rect x="0.6" y="0.6" width="58.8" height="34.8" rx="3.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>
+              </svg>
+            </div>
+
+            <div class="header-controls">
+              <button class="voice-btn" id="btnVoice" aria-label="Toggle voice scoring" title="Voice Control (V): Say 'Goal Man United'">
+                <span class="voice-pulse" aria-hidden="true"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="23"></line>
+                  <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+                <span class="voice-label" id="voiceBtnLabel">Voice</span>
+              </button>
+
+              <div class="icon-group">
+                <button class="icon-btn" id="btnSound" aria-label="Toggle sound" title="Sound On/Off (M)">
+                  <svg id="soundIconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  </svg>
+                  <svg id="soundIconOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                  </svg>
+                </button>
+
+                <button class="icon-btn" id="btnSwap" aria-label="Swap sides" title="Swap Sides (S)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="17 2 21 6 17 10"></polyline>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <polyline points="7 22 3 18 7 14"></polyline>
+                    <line x1="21" y1="18" x2="3" y2="18"></line>
+                  </svg>
+                </button>
+
+                <button class="icon-btn" id="btnReset" aria-label="Reset match" title="New Match (R)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                    <polyline points="3 3 3 8 8 8"></polyline>
+                  </svg>
+                </button>
+
+                <button class="icon-btn kiosk-exit-preview" id="btnReturnPreview" aria-label="Show frame preview" title="Frame Preview (F)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                    <rect x="7" y="8" width="10" height="8" rx="1"></rect>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <!-- Voice Status & Transcript Pill -->
+          <div class="voice-toast" id="voiceToast" aria-live="polite">
+            <span class="voice-toast-dot"></span>
+            <span id="voiceToastText">Listening… say "Goal Man United" or "Undo"</span>
+          </div>
+
+          <!-- Score Celebration Banner -->
+          <div class="hype-banner" id="hypeBanner" aria-live="polite">
+            <span id="hypeText">GOAL!</span>
+          </div>
+
+          <!-- MAIN SCOREBOARD STAGE -->
+          <section class="scoreboard-stage" aria-label="Scoreboard">
+            <!-- HOME / LEFT PANEL -->
+            <article class="team-zone" id="panel-home" data-side="home">
+              <button class="team-crest-btn" data-pick-side="home" aria-label="Change left team">
+                <div class="team-crest" id="crest-home"></div>
+              </button>
+
+              <button class="team-name-btn" data-pick-side="home" aria-label="Change left team">
+                <span class="team-name" id="name-home">Man United</span>
+              </button>
+
+              <div class="score-row">
+                <button class="ctrl-btn minus-btn" data-side="home" data-delta="-1" aria-label="Subtract 1 from left team">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+
+                <div class="score-housing">
+                  <div class="score-value" id="score-home">0</div>
+                </div>
+
+                <button class="ctrl-btn plus-btn" data-side="home" data-delta="1" aria-label="Add 1 to left team">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+              </div>
+            </article>
+
+            <!-- AWAY / RIGHT PANEL -->
+            <article class="team-zone" id="panel-away" data-side="away">
+              <button class="team-crest-btn" data-pick-side="away" aria-label="Change right team">
+                <div class="team-crest" id="crest-away"></div>
+              </button>
+
+              <button class="team-name-btn" data-pick-side="away" aria-label="Change right team">
+                <span class="team-name" id="name-away">Man City</span>
+              </button>
+
+              <div class="score-row">
+                <button class="ctrl-btn minus-btn" data-side="away" data-delta="-1" aria-label="Subtract 1 from right team">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+
+                <div class="score-housing">
+                  <div class="score-value" id="score-away">0</div>
+                </div>
+
+                <button class="ctrl-btn plus-btn" data-side="away" data-delta="1" aria-label="Add 1 to right team">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+              </div>
+            </article>
+          </section>
+
+          <!-- Team Picker Sheet -->
+          <div class="modal-backdrop" id="teamModal" hidden>
+            <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+              <div class="modal-header">
+                <div class="modal-title-group">
+                  <h2 id="modalTitle">Choose Team</h2>
+                  <div class="modal-tabs" role="tablist">
+                    <button class="tab-btn active" data-filter="all" role="tab">All</button>
+                    <button class="tab-btn" data-filter="clubs" role="tab">Pro Clubs</button>
+                    <button class="tab-btn" data-filter="countries" role="tab">Countries</button>
+                  </div>
+                </div>
+                <div class="modal-header-right">
+                  <button class="random-pill-btn" id="btnRandomMatchup">Shuffle Matchup</button>
+                  <button class="modal-close" id="btnCloseModal" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="team-grid" id="teamGrid"></div>
+            </div>
+          </div>
+
+          <!-- Reset Confirmation -->
+          <div class="modal-backdrop" id="resetModal" hidden>
+            <div class="confirm-card" role="dialog" aria-modal="true">
+              <h3>New Match?</h3>
+              <p>Reset both scores back to 0.</p>
+              <div class="confirm-actions">
+                <button class="confirm-btn cancel" id="btnCancelReset">Cancel</button>
+                <button class="confirm-btn primary" id="btnConfirmReset">Reset</button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script src="teams.js?v=10"></script>
+  <script src="app.js?v=10"></script>
+</body>
+</html>

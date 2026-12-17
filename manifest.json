@@ -1,0 +1,9 @@
+{
+  "name": "Gannitello Arena",
+  "short_name": "Gannitello Arena",
+  "start_url": "./?kiosk=1&theme=clash",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#050608",
+  "theme_color": "#050608"
+}

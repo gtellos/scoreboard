@@ -1,0 +1,1095 @@
+/* =========================================================
+   GANNITELLO ARENA — Iconic Giant Logo + Score Design
+   1. clash     : Pure 50/50 Split Poster (Reference Inspiration)
+   2. swiss     : Warm Archival Gallery Poster (Stacked Rows)
+   3. jumbotron : Pro Stadium LED Scoreboard
+   ========================================================= */
+
+:root {
+  --home-bg: #990000;
+  --home-fg: #ffffff;
+  --home-primary: #c81e1e;
+  --home-text: #ffffff;
+
+  --away-bg: #150b56;
+  --away-fg: #ffffff;
+  --away-primary: #5ea3d8;
+  --away-text: #0b1a33;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #050608;
+  color: #ffffff;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* =========================================================
+   WALL FRAME PREVIEW BAR & BEZEL
+   ========================================================= */
+body.frame-preview-on {
+  background: radial-gradient(circle at 50% 18%, #ece8e1 0%, #d4cec4 100%);
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-toolbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 22px;
+  background: rgba(14, 16, 20, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+  color: #f8fafc;
+  flex-shrink: 0;
+}
+
+body.frame-preview-on .preview-toolbar {
+  display: flex;
+}
+
+.preview-toolbar-left,
+.preview-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.preview-pill {
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.theme-switcher {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 3px;
+  border-radius: 999px;
+  gap: 3px;
+}
+
+.theme-chip {
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.theme-chip:hover {
+  color: #ffffff;
+}
+
+.theme-chip.active {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.toolbar-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toolbar-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.wall-stage {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+body.frame-preview-on .wall-stage {
+  padding: 22px;
+}
+
+.picture-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+
+body.frame-preview-on .picture-frame {
+  aspect-ratio: 16 / 9;
+  width: min(92vw, calc((100vh - 96px) * 16 / 9));
+  height: auto;
+  max-height: calc(100vh - 96px);
+  padding: 16px;
+  background: linear-gradient(145deg, #1d1e22 0%, #0d0e11 55%, #191a1e 100%);
+  border-radius: 6px;
+  box-shadow:
+    0 32px 72px rgba(20, 20, 24, 0.36),
+    0 8px 20px rgba(20, 20, 24, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+body.frame-preview-on[data-theme="swiss"] .picture-frame {
+  background: linear-gradient(145deg, #8b6a4b 0%, #61472f 55%, #7c5d40 100%);
+}
+
+.frame-matte {
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+
+body.frame-preview-on .frame-matte {
+  padding: 6px;
+  background: #050608;
+  border-radius: 2px;
+}
+
+body.frame-preview-on[data-theme="swiss"] .frame-matte {
+  background: #ebe6db;
+  padding: 12px;
+}
+
+.kiosk-exit-preview {
+  display: inline-flex;
+}
+
+body.frame-preview-on .kiosk-exit-preview {
+  display: none;
+}
+
+/* =========================================================
+   SHARED CORE ELEMENTS
+   ========================================================= */
+.arena-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #050608;
+}
+
+.confetti-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 35;
+}
+
+#panel-home {
+  --side-bg: var(--home-bg);
+  --side-fg: var(--home-fg);
+  --side-primary: var(--home-primary);
+  --side-text: var(--home-text);
+}
+
+#panel-away {
+  --side-bg: var(--away-bg);
+  --side-fg: var(--away-fg);
+  --side-primary: var(--away-primary);
+  --side-text: var(--away-text);
+}
+
+.team-crest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.team-crest img,
+.team-crest svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.score-value {
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.16s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.score-value.pop {
+  transform: scale(1.16);
+}
+
+/* Top Bezel Controls (Quiet, Sleek, Zero Clutter) */
+.arena-header {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #050608;
+  padding: clamp(11px, 1.9vh, 20px) clamp(14px, 2vw, 24px);
+  flex-shrink: 0;
+}
+
+.header-spacer {
+  display: none;
+}
+
+.arena-marquee {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 1.5vw, 22px);
+  text-align: center;
+}
+
+.marquee-flag {
+  width: clamp(34px, 3.8vw, 58px);
+  height: auto;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
+}
+
+.arena-title {
+  font-size: clamp(28px, 3.9vw, 60px);
+  font-weight: 900;
+  letter-spacing: clamp(2.5px, 0.36vw, 7px);
+  line-height: 0.96;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.header-controls {
+  position: absolute;
+  right: clamp(12px, 1.6vw, 22px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 7px;
+}
+
+.voice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: clamp(30px, 2.6vw, 36px);
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.voice-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 1580px) {
+  .voice-label {
+    display: none;
+  }
+
+  .voice-btn {
+    padding: 0 9px;
+  }
+}
+
+.voice-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.voice-btn.listening {
+  background: #dc2626 !important;
+  border-color: #ef4444 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(220, 38, 38, 0.45);
+}
+
+.voice-btn.listening .voice-pulse {
+  background: #ffffff;
+  opacity: 1;
+  animation: pulseDot 1.1s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.55); opacity: 0.4; }
+}
+
+.icon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-btn {
+  width: clamp(30px, 2.6vw, 36px);
+  height: clamp(30px, 2.6vw, 36px);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.icon-btn:hover,
+.voice-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.icon-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.icon-btn:active,
+.ctrl-btn:active,
+.voice-btn:active {
+  transform: scale(0.93);
+}
+
+.voice-toast {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translate(-50%, 18px);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(10, 12, 16, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+
+.voice-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.voice-toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  animation: pulseDot 1.1s infinite ease-in-out;
+}
+
+.hype-banner {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.86);
+  z-index: 32;
+  padding: 12px 30px;
+  border-radius: 999px;
+  background: #0a0c10;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: clamp(18px, 2.2vw, 28px);
+  font-weight: 900;
+  letter-spacing: 2.5px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.2, 1.15, 0.35, 1);
+}
+
+.hype-banner.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* =========================================================
+   VARIATION 1: PURE SPLIT (Reference Image Aesthetic!)
+   Two bold solid-color panels · Massive official logo ·
+   Bold uppercase team name · Giant clean score flanked by − / +
+   ========================================================= */
+body[data-theme="clash"] .scoreboard-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 6px 6px;
+  background: #050608;
+}
+
+body[data-theme="clash"] .team-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.6vh, 30px);
+  padding: clamp(18px, 3vh, 36px) clamp(20px, 3vw, 44px);
+  background: var(--side-bg);
+  color: var(--side-fg);
+  overflow: hidden;
+  transition: background-color 0.25s ease;
+}
+
+/* MASSIVE OFFICIAL LOGO (Dominates Top 50% of Each Panel!) */
+body[data-theme="clash"] .team-crest-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease;
+}
+
+body[data-theme="clash"] .team-crest-btn:hover {
+  transform: scale(1.035);
+}
+
+body[data-theme="clash"] .team-crest-btn:active {
+  transform: scale(0.97);
+}
+
+body[data-theme="clash"] .team-crest {
+  width: clamp(185px, 23.5vw, 360px);
+  height: clamp(185px, 23.5vw, 360px);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.28));
+}
+
+/* Crisp Bold Uppercase Team Name Directly Under Logo */
+body[data-theme="clash"] .team-name-btn {
+  background: transparent;
+  border: none;
+  color: var(--side-fg);
+  cursor: pointer;
+  padding: 4px 14px;
+  border-radius: 10px;
+  transition: opacity 0.15s ease;
+}
+
+body[data-theme="clash"] .team-name-btn:hover {
+  opacity: 0.85;
+}
+
+body[data-theme="clash"] .team-name {
+  font-size: clamp(26px, 3.1vw, 48px);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: clamp(2px, 0.25vw, 4.5px);
+  line-height: 1;
+}
+
+/* Giant Clean Score Flanked by Big Kid-Friendly − and + Buttons (Ages 4 & 6) */
+body[data-theme="clash"] .score-row {
+  display: grid;
+  grid-template-columns: clamp(70px, 7vw, 104px) minmax(clamp(108px, 12.5vw, 190px), auto) clamp(84px, 8.6vw, 126px);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(20px, 3vw, 48px);
+}
+
+body[data-theme="clash"] .score-value {
+  font-size: clamp(96px, 14vw, 212px);
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  color: var(--side-fg);
+}
+
+body[data-theme="clash"] .ctrl-btn {
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--side-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity 0.14s ease, transform 0.1s ease, background 0.15s ease;
+}
+
+body[data-theme="clash"] .minus-btn {
+  width: clamp(70px, 7vw, 104px);
+  height: clamp(70px, 7vw, 104px);
+  opacity: 0.62;
+}
+
+body[data-theme="clash"] .plus-btn {
+  width: clamp(84px, 8.6vw, 126px);
+  height: clamp(84px, 8.6vw, 126px);
+  opacity: 0.92;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+
+body[data-theme="clash"] .ctrl-btn:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+body[data-theme="clash"] .minus-btn svg {
+  width: clamp(30px, 3vw, 44px);
+  height: clamp(30px, 3vw, 44px);
+}
+
+body[data-theme="clash"] .plus-btn svg {
+  width: clamp(36px, 3.8vw, 54px);
+  height: clamp(36px, 3.8vw, 54px);
+}
+
+/* =========================================================
+   VARIATION 2: SWISS POSTER (Warm Archival Stacked Rows)
+   ========================================================= */
+body[data-theme="swiss"] .arena-screen {
+  background: #f5f1e8;
+  color: #15171c;
+  padding: clamp(14px, 2.4vh, 28px) clamp(24px, 3.8vw, 52px);
+}
+
+body[data-theme="swiss"] .arena-header {
+  background: transparent;
+  padding: 0 0 clamp(12px, 2vh, 20px);
+  border-bottom: 4px solid #15171c;
+}
+
+body[data-theme="swiss"] .arena-title {
+  color: #15171c;
+  font-size: clamp(28px, 4vw, 62px);
+  letter-spacing: -0.02em;
+}
+
+body[data-theme="swiss"] .clock-pill {
+  background: #15171c;
+  color: #f5f1e8;
+  border-color: #15171c;
+}
+
+body[data-theme="swiss"] .preset-chip {
+  color: rgba(21, 23, 28, 0.55);
+}
+
+body[data-theme="swiss"] .preset-chip.active {
+  background: #15171c;
+  color: #f5f1e8;
+}
+
+body[data-theme="swiss"] .voice-btn,
+body[data-theme="swiss"] .icon-btn {
+  background: transparent;
+  border-color: rgba(21, 23, 28, 0.24);
+  color: #15171c;
+}
+
+body[data-theme="swiss"] .voice-btn:hover,
+body[data-theme="swiss"] .icon-btn:hover {
+  background: #15171c;
+  color: #f5f1e8;
+}
+
+body[data-theme="swiss"] .scoreboard-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-theme="swiss"] .team-zone {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(18px, 2.6vw, 38px);
+  padding: clamp(10px, 1.8vh, 20px) 0;
+}
+
+body[data-theme="swiss"] #panel-home {
+  border-bottom: 2px solid rgba(21, 23, 28, 0.16);
+}
+
+body[data-theme="swiss"] .team-crest-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+body[data-theme="swiss"] .team-crest {
+  width: clamp(104px, 12vw, 174px);
+  height: clamp(104px, 12vw, 174px);
+}
+
+body[data-theme="swiss"] .team-name-btn {
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: #15171c;
+}
+
+body[data-theme="swiss"] .team-name {
+  font-size: clamp(32px, 4.4vw, 66px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+}
+
+body[data-theme="swiss"] .score-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 28px);
+}
+
+body[data-theme="swiss"] .score-value {
+  font-size: clamp(90px, 13vw, 188px);
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+  color: #15171c;
+  min-width: clamp(92px, 11vw, 154px);
+  text-align: center;
+}
+
+body[data-theme="swiss"] .team-zone.leading .score-value {
+  color: #d9381e;
+}
+
+body[data-theme="swiss"] .ctrl-btn {
+  border-radius: 50%;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+body[data-theme="swiss"] .minus-btn {
+  width: clamp(62px, 6.2vw, 88px);
+  height: clamp(62px, 6.2vw, 88px);
+  background: transparent;
+  border: 2.5px solid rgba(21, 23, 28, 0.3);
+  color: #15171c;
+}
+
+body[data-theme="swiss"] .plus-btn {
+  width: clamp(78px, 7.8vw, 114px);
+  height: clamp(78px, 7.8vw, 114px);
+  background: var(--side-bg);
+  color: var(--side-fg);
+  border: 2px solid rgba(21, 23, 28, 0.14);
+}
+
+body[data-theme="swiss"] .ctrl-btn svg {
+  width: clamp(28px, 2.8vw, 42px);
+  height: clamp(28px, 2.8vw, 42px);
+}
+
+/* =========================================================
+   VARIATION 3: ARENA JUMBOTRON (Pro LED Stadium Chassis)
+   ========================================================= */
+body[data-theme="jumbotron"] .arena-screen {
+  background: linear-gradient(180deg, #13161d 0%, #090a0e 100%);
+  padding: clamp(10px, 1.6vh, 18px) clamp(16px, 2.2vw, 28px) clamp(14px, 2vh, 24px);
+  gap: clamp(10px, 1.6vh, 18px);
+}
+
+body[data-theme="jumbotron"] .arena-header {
+  background: linear-gradient(180deg, #212630 0%, #14171e 100%);
+  border: 2px solid #353c4c;
+  border-radius: 14px;
+  padding: clamp(10px, 1.8vh, 18px) clamp(16px, 2vw, 24px);
+}
+
+body[data-theme="jumbotron"] .arena-title {
+  font-family: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(28px, 3.8vw, 58px);
+  letter-spacing: clamp(3px, 0.45vw, 8px);
+  text-shadow: 0 0 24px rgba(255, 184, 28, 0.32);
+}
+
+body[data-theme="jumbotron"] .clock-pill {
+  background: #050608;
+  border-color: #2f3545;
+  color: #ff4d4f;
+}
+
+body[data-theme="jumbotron"] .scoreboard-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(14px, 1.8vw, 24px);
+}
+
+body[data-theme="jumbotron"] .team-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #191c24 0%, #101218 100%);
+  border: 2px solid #292f3d;
+  border-radius: 16px;
+  padding: clamp(16px, 2.4vh, 28px) clamp(18px, 2.4vw, 32px);
+  gap: clamp(10px, 1.6vh, 18px);
+}
+
+body[data-theme="jumbotron"] .team-zone.leading {
+  border-color: rgba(255, 184, 28, 0.72);
+}
+
+body[data-theme="jumbotron"] .team-crest-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+body[data-theme="jumbotron"] .team-crest {
+  width: clamp(140px, 17vw, 250px);
+  height: clamp(140px, 17vw, 250px);
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55));
+}
+
+body[data-theme="jumbotron"] .team-name-btn {
+  width: 100%;
+  background: var(--side-bg);
+  color: var(--side-fg);
+  border: none;
+  border-radius: 10px;
+  padding: clamp(8px, 1.2vh, 14px) 16px;
+  cursor: pointer;
+}
+
+body[data-theme="jumbotron"] .team-name {
+  font-size: clamp(22px, 2.8vw, 42px);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+body[data-theme="jumbotron"] .score-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: clamp(68px, 6.8vw, 98px) 1fr clamp(78px, 7.8vw, 112px);
+  align-items: center;
+  gap: 14px;
+}
+
+body[data-theme="jumbotron"] .score-housing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 1.4vh, 18px) 16px;
+  border-radius: 12px;
+  background-color: #060709;
+  background-image: radial-gradient(rgba(255, 196, 54, 0.08) 1px, transparent 1px);
+  background-size: 8px 8px;
+  border: 2px solid #232834;
+}
+
+body[data-theme="jumbotron"] .score-value {
+  font-family: "SF Mono", ui-monospace, Menlo, monospace;
+  font-size: clamp(78px, 12vw, 174px);
+  font-weight: 900;
+  line-height: 0.9;
+  color: #ffcf56;
+  text-shadow: 0 0 18px rgba(255, 184, 28, 0.55);
+}
+
+body[data-theme="jumbotron"] .ctrl-btn {
+  height: clamp(68px, 8.6vh, 98px);
+  border-radius: 12px;
+  border: 2px solid #2e3442;
+  background: linear-gradient(180deg, #252a36 0%, #171a22 100%);
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+body[data-theme="jumbotron"] .plus-btn {
+  background: linear-gradient(180deg, #ffca3a 0%, #d98a00 100%);
+  border-color: #ffe082;
+  color: #111318;
+}
+
+body[data-theme="jumbotron"] .ctrl-btn svg {
+  width: clamp(28px, 2.8vw, 40px);
+  height: clamp(28px, 2.8vw, 40px);
+}
+
+/* =========================================================
+   MODALS (Team Picker with Official Logos)
+   ========================================================= */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(9, 11, 16, 0.82);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 2.5vw, 32px);
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: min(1040px, 95%);
+  max-height: 90%;
+  display: flex;
+  flex-direction: column;
+  background: #141720;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  border-radius: 22px;
+  padding: clamp(16px, 2.2vw, 26px);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55);
+}
+
+body[data-theme="swiss"] .modal-card,
+body[data-theme="swiss"] .confirm-card {
+  background: #faf7f0;
+  color: #15171c;
+  border-color: rgba(21, 23, 28, 0.18);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.modal-header h2 {
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 800;
+}
+
+.modal-tabs {
+  display: flex;
+  gap: 5px;
+  background: rgba(148, 163, 184, 0.14);
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.tab-btn {
+  background: transparent;
+  border: none;
+  color: inherit;
+  opacity: 0.7;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  opacity: 1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+body[data-theme="swiss"] .tab-btn.active {
+  background: #15171c;
+  color: #faf7f0;
+}
+
+.modal-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.random-pill-btn {
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: inherit;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.14);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.modal-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.team-grid {
+  margin-top: 16px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 12px;
+  padding-right: 4px;
+}
+
+.team-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px;
+  border-radius: 16px;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1.5px solid rgba(148, 163, 184, 0.18);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.team-option:hover {
+  border-color: #38bdf8;
+}
+
+.team-option.selected {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.team-option-crest {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.team-option-crest img,
+.team-option-crest svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.team-option-name {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.team-option-sub {
+  font-size: 11.5px;
+  opacity: 0.65;
+  margin-top: 2px;
+}
+
+.confirm-card {
+  width: min(360px, 90%);
+  background: #141720;
+  color: #f8fafc;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  padding: 26px;
+  text-align: center;
+}
+
+.confirm-card h3 {
+  font-size: 21px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.confirm-card p {
+  font-size: 13.5px;
+  opacity: 0.72;
+  margin-bottom: 22px;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.confirm-btn {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+}
+
+.confirm-btn.cancel {
+  background: rgba(148, 163, 184, 0.18);
+  color: inherit;
+}
+
+.confirm-btn.primary {
+  background: #dc2626;
+  color: #ffffff;
+}
