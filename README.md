@@ -1,0 +1,2 @@
+# scoreboard
+Custom Arena Scoreboard
