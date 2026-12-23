@@ -23,6 +23,7 @@
 
   // Voice Recognition state
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const isAndroid = /Android/i.test(navigator.userAgent);
   let recognition = null;
   let voiceActive = false;
 
@@ -155,100 +156,120 @@
     const homeTeam = getTeam(state.homeTeamId);
     const awayTeam = getTeam(state.awayTeamId);
 
-    const homeTerms = [
-      homeTeam.name.toLowerCase(),
-      homeTeam.short.toLowerCase(),
-      ...(homeTeam.aliases || []),
-      'left',
-      'home',
-      'top',
-      'team one',
-      'team 1'
-    ];
-    const awayTerms = [
-      awayTeam.name.toLowerCase(),
-      awayTeam.short.toLowerCase(),
-      ...(awayTeam.aliases || []),
-      'right',
-      'away',
-      'bottom',
-      'team two',
-      'team 2'
-    ];
+    const buildTerms = (team, sideWords) => {
+      const words = team.name.toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && w !== 'fc' && w !== 'man');
+      return [
+        team.name.toLowerCase(),
+        team.short.toLowerCase(),
+        ...words,
+        ...(team.aliases || []),
+        ...sideWords
+      ];
+    };
+
+    const homeTerms = buildTerms(homeTeam, ['left', 'home', 'top', 'team one', 'team 1', 'first']);
+    const awayTerms = buildTerms(awayTeam, ['right', 'away', 'bottom', 'team two', 'team 2', 'second']);
+
+    // Remove any word shared by both active teams (e.g. "manchester" in Man Utd vs Man City)
+    const homeSet = new Set(homeTerms);
+    const awaySet = new Set(awayTerms);
+    const uniqueHome = [...homeSet].filter((t) => !awaySet.has(t));
+    const uniqueAway = [...awaySet].filter((t) => !homeSet.has(t));
 
     const hasMatch = (terms) =>
       terms.some((term) => new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text));
 
-    const matchHome = hasMatch(homeTerms);
-    const matchAway = hasMatch(awayTerms);
+    const matchHome = hasMatch(uniqueHome);
+    const matchAway = hasMatch(uniqueAway);
     if (matchHome && !matchAway) return 'home';
     if (matchAway && !matchHome) return 'away';
     return null;
   }
 
-  function handleVoiceTranscript(rawTranscript) {
-    const text = rawTranscript.toLowerCase().trim();
-    if (!text) return;
+  function handleVoiceAlternatives(alternatives) {
+    if (!alternatives || alternatives.length === 0) return;
 
-    if (/\b(undo|take that back|never mind)\b/.test(text)) {
-      if (scoreHistory.length > 0) {
-        const last = scoreHistory.pop();
-        updateScore(last.side, -last.delta, { recordHistory: false });
-        showVoiceToast(`Heard "${rawTranscript}" → Undid last score`, 2400);
-      } else {
-        showVoiceToast(`Heard "${rawTranscript}" → Nothing to undo`, 2000);
+    const primaryText = alternatives[0].trim();
+
+    for (const rawTranscript of alternatives) {
+      const text = rawTranscript.toLowerCase().trim();
+      if (!text) continue;
+
+      if (/\b(undo|take that back|never mind|oops)\b/.test(text)) {
+        if (scoreHistory.length > 0) {
+          const last = scoreHistory.pop();
+          updateScore(last.side, -last.delta, { recordHistory: false });
+          showVoiceToast(`"${rawTranscript}" → Undid last score`, 2400);
+        } else {
+          showVoiceToast(`"${rawTranscript}" → Nothing to undo`, 2000);
+        }
+        return;
       }
-      return;
+
+      if (/\b(swap|switch)\b.*\b(sides|teams)\b/.test(text)) {
+        swapSides();
+        showVoiceToast(`"${rawTranscript}" → Swapped sides`, 2200);
+        return;
+      }
+
+      if (/\b(reset|clear)\b.*\b(score|scores|match|game|board)\b|\bnew game\b|\bnew match\b/.test(text)) {
+        confirmResetMatch();
+        showVoiceToast(`"${rawTranscript}" → Match reset`, 2200);
+        return;
+      }
+
+      const side = matchSideFromTranscript(text);
+      if (!side) continue;
+
+      const isMinus = /\b(minus|subtract|remove|take away|down|negative|cancel|less|back)\b/.test(text);
+      const isPlus = /\b(goal|gold|go|score|scores|scored|point|points|plus|add|bucket|one|win|yay)\b/.test(text);
+
+      if (isMinus) {
+        const team = getTeam(side === 'home' ? state.homeTeamId : state.awayTeamId);
+        updateScore(side, -1);
+        showVoiceToast(`"${rawTranscript}" → -1 ${team.name}`, 2400);
+        return;
+      }
+
+      // On Android (tap-to-speak) or when a scoring keyword is used, score +1 for the matched team
+      if (isPlus || isAndroid) {
+        const team = getTeam(side === 'home' ? state.homeTeamId : state.awayTeamId);
+        updateScore(side, 1);
+        showVoiceToast(`"${rawTranscript}" → +1 ${team.name}!`, 2400);
+        return;
+      }
     }
 
-    if (/\b(swap|switch)\b.*\b(sides|teams)\b/.test(text)) {
-      swapSides();
-      showVoiceToast(`Heard "${rawTranscript}" → Swapped sides`, 2200);
-      return;
-    }
-    if (/\b(reset|clear)\b.*\b(score|scores|match|game|board)\b|\bnew game\b|\bnew match\b/.test(text)) {
-      confirmResetMatch();
-      showVoiceToast(`Heard "${rawTranscript}" → Match reset`, 2200);
-      return;
-    }
-
-    const side = matchSideFromTranscript(text);
-    const isMinus = /\b(minus|subtract|remove|take away|down|negative|cancel)\b/.test(text);
-    const isPlus = /\b(goal|score|scores|scored|point|points|plus|add|bucket|one for)\b/.test(text);
-
-    if (side && isMinus) {
-      const team = getTeam(side === 'home' ? state.homeTeamId : state.awayTeamId);
-      updateScore(side, -1);
-      showVoiceToast(`Heard "${rawTranscript}" → -1 ${team.name}`, 2400);
-      return;
-    }
-
-    if (side && isPlus) {
-      const team = getTeam(side === 'home' ? state.homeTeamId : state.awayTeamId);
-      updateScore(side, 1);
-      showVoiceToast(`Heard "${rawTranscript}" → +1 ${team.name}!`, 2400);
-      return;
-    }
-
-    showVoiceToast(`Heard "${rawTranscript}" — say "Goal ${getTeam(state.homeTeamId).name}"`, 2200);
+    showVoiceToast(`Heard "${primaryText}" — try "${getTeam(state.homeTeamId).name}" or "Undo"`, 2600);
   }
 
   function startVoice() {
     if (!SpeechRecognition) {
-      showVoiceToast('Voice requires Chrome, Edge, or Safari with mic access', 3600);
+      showVoiceToast('Voice requires Chrome or WebView with mic permission', 3600);
       return;
     }
 
     if (!recognition) {
       recognition = new SpeechRecognition();
-      recognition.continuous = true;
+      // On Android, continuous auto-restart triggers endless system beeps every few seconds.
+      // Single-utterance tap-to-speak avoids all background beeping and improves accuracy!
+      recognition.continuous = !isAndroid;
       recognition.interimResults = false;
+      recognition.maxAlternatives = 5;
       recognition.lang = 'en-US';
 
       recognition.onresult = (event) => {
         const result = event.results[event.results.length - 1];
         if (result && result.isFinal) {
-          handleVoiceTranscript(result[0].transcript);
+          const alts = [];
+          for (let i = 0; i < result.length; i++) {
+            alts.push(result[i].transcript);
+          }
+          if (isAndroid) {
+            voiceActive = false;
+            renderVoiceState();
+          }
+          handleVoiceAlternatives(alts);
         }
       };
 
@@ -256,11 +277,22 @@
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           voiceActive = false;
           renderVoiceState();
-          showVoiceToast('Microphone permission denied — allow mic in browser', 3600);
+          showVoiceToast('Microphone blocked — allow Mic in Android & Fully Kiosk settings', 3800);
+        } else if (isAndroid || event.error === 'no-speech') {
+          voiceActive = false;
+          renderVoiceState();
+          if (event.error === 'no-speech') {
+            showVoiceToast('Didn’t catch that — tap Mic and say a team name', 2200);
+          }
         }
       };
 
       recognition.onend = () => {
+        if (isAndroid) {
+          voiceActive = false;
+          renderVoiceState();
+          return;
+        }
         if (voiceActive) {
           try {
             recognition.start();
@@ -277,7 +309,7 @@
       renderVoiceState();
       const home = getTeam(state.homeTeamId).name;
       const away = getTeam(state.awayTeamId).name;
-      showVoiceToast(`Listening… say "Goal ${home}" or "Goal ${away}"`);
+      showVoiceToast(`Listening… say "${home}", "${away}", or "Undo"`);
     } catch {
       voiceActive = false;
       renderVoiceState();
