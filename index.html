@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#050608" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body class="frame-preview-on" data-theme="clash">
   <!-- Wall Preview & Variation Switcher Bar (Hidden in ?kiosk=1 mode) -->
@@ -130,7 +130,10 @@
           <!-- Voice Status & Transcript Pill -->
           <div class="voice-toast" id="voiceToast" aria-live="polite">
             <span class="voice-toast-dot"></span>
-            <span id="voiceToastText">Listening… say "Goal Man United" or "Undo"</span>
+            <span id="voiceToastText">Listening… say "Man United" or "Undo"</span>
+            <button class="voice-stay-btn" id="btnVoiceStayOn" type="button" title="Keep microphone listening continuously for the whole game">
+              Stay On: Off
+            </button>
           </div>
 
           <!-- Score Celebration Banner -->
@@ -243,7 +246,7 @@
     </div>
   </div>
 
-  <script src="teams.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="teams.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

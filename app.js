@@ -10,7 +10,8 @@
     awayTeamId: 'man-city',
     homeScore: 0,
     awayScore: 0,
-    soundEnabled: true
+    soundEnabled: true,
+    voiceStayOn: false
   };
 
   let state = loadState();
@@ -26,6 +27,10 @@
   const isAndroid = /Android/i.test(navigator.userAgent);
   let recognition = null;
   let voiceActive = false;
+  let voiceWindowEndsAt = 0;
+  let interimCommitTimer = null;
+  let handledResultIndex = -1;
+  const VOICE_TAP_WINDOW_MS = 18000; // Generous 18-second listen window per tap on Android
 
   // DOM References
   const body = document.body;
@@ -38,6 +43,7 @@
   const voiceBtnLabel = document.getElementById('voiceBtnLabel');
   const voiceToast = document.getElementById('voiceToast');
   const voiceToastText = document.getElementById('voiceToastText');
+  const btnVoiceStayOn = document.getElementById('btnVoiceStayOn');
 
   const btnSound = document.getElementById('btnSound');
   const soundIconOn = document.getElementById('soundIconOn');
@@ -89,7 +95,8 @@
           awayTeamId: state.awayTeamId,
           homeScore: state.homeScore,
           awayScore: state.awayScore,
-          soundEnabled: state.soundEnabled
+          soundEnabled: state.soundEnabled,
+          voiceStayOn: state.voiceStayOn
         })
       );
     } catch {
@@ -187,7 +194,7 @@
   }
 
   function handleVoiceAlternatives(alternatives) {
-    if (!alternatives || alternatives.length === 0) return;
+    if (!alternatives || alternatives.length === 0) return false;
 
     const primaryText = alternatives[0].trim();
 
@@ -203,19 +210,19 @@
         } else {
           showVoiceToast(`"${rawTranscript}" → Nothing to undo`, 2000);
         }
-        return;
+        return true;
       }
 
       if (/\b(swap|switch)\b.*\b(sides|teams)\b/.test(text)) {
         swapSides();
         showVoiceToast(`"${rawTranscript}" → Swapped sides`, 2200);
-        return;
+        return true;
       }
 
       if (/\b(reset|clear)\b.*\b(score|scores|match|game|board)\b|\bnew game\b|\bnew match\b/.test(text)) {
         confirmResetMatch();
         showVoiceToast(`"${rawTranscript}" → Match reset`, 2200);
-        return;
+        return true;
       }
 
       const side = matchSideFromTranscript(text);
@@ -228,19 +235,35 @@
         const team = getTeam(side === 'home' ? state.homeTeamId : state.awayTeamId);
         updateScore(side, -1);
         showVoiceToast(`"${rawTranscript}" → -1 ${team.name}`, 2400);
-        return;
+        return true;
       }
 
-      // On Android (tap-to-speak) or when a scoring keyword is used, score +1 for the matched team
-      if (isPlus || isAndroid) {
+      // When tapping to speak (or when a scoring word is used), score +1 for the matched team
+      if (isPlus || !state.voiceStayOn) {
         const team = getTeam(side === 'home' ? state.homeTeamId : state.awayTeamId);
         updateScore(side, 1);
         showVoiceToast(`"${rawTranscript}" → +1 ${team.name}!`, 2400);
-        return;
+        return true;
       }
     }
 
-    showVoiceToast(`Heard "${primaryText}" — try "${getTeam(state.homeTeamId).name}" or "Undo"`, 2600);
+    showVoiceToast(`Heard "${primaryText}" — try "${getTeam(state.homeTeamId).name}" or "Undo"`, 2400);
+    return false;
+  }
+
+  function finishSingleListenIfNeeded() {
+    if (isAndroid && !state.voiceStayOn) {
+      voiceActive = false;
+      voiceWindowEndsAt = 0;
+      renderVoiceState();
+      if (recognition) {
+        try {
+          recognition.stop();
+        } catch {
+          // Ignore
+        }
+      }
+    }
   }
 
   function startVoice() {
@@ -251,65 +274,104 @@
 
     if (!recognition) {
       recognition = new SpeechRecognition();
-      // On Android, continuous auto-restart triggers endless system beeps every few seconds.
-      // Single-utterance tap-to-speak avoids all background beeping and improves accuracy!
       recognition.continuous = !isAndroid;
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.maxAlternatives = 5;
       recognition.lang = 'en-US';
 
+      recognition.onstart = () => {
+        handledResultIndex = -1;
+      };
+
       recognition.onresult = (event) => {
-        const result = event.results[event.results.length - 1];
-        if (result && result.isFinal) {
-          const alts = [];
-          for (let i = 0; i < result.length; i++) {
-            alts.push(result[i].transcript);
+        const idx = event.results.length - 1;
+        if (idx <= handledResultIndex) return;
+
+        const result = event.results[idx];
+        if (!result) return;
+
+        const alts = [];
+        for (let i = 0; i < result.length; i++) {
+          alts.push(result[i].transcript);
+        }
+
+        clearTimeout(interimCommitTimer);
+
+        if (result.isFinal) {
+          handledResultIndex = idx;
+          const matched = handleVoiceAlternatives(alts);
+          if (matched) {
+            finishSingleListenIfNeeded();
           }
-          if (isAndroid) {
-            voiceActive = false;
-            renderVoiceState();
+        } else {
+          // Live visual feedback so kids know the mic is hearing them
+          const liveText = alts[0]?.trim();
+          if (liveText) {
+            showVoiceToast(`Hearing: "${liveText}"…`);
+            // If speech pauses briefly (550ms) on a valid command, trigger right away instead of waiting for timeout
+            interimCommitTimer = setTimeout(() => {
+              if (idx <= handledResultIndex || !voiceActive) return;
+              const matched = handleVoiceAlternatives(alts);
+              if (matched) {
+                handledResultIndex = idx;
+                finishSingleListenIfNeeded();
+              }
+            }, 550);
           }
-          handleVoiceAlternatives(alts);
         }
       };
 
       recognition.onerror = (event) => {
+        clearTimeout(interimCommitTimer);
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           voiceActive = false;
+          voiceWindowEndsAt = 0;
           renderVoiceState();
           showVoiceToast('Microphone blocked — allow Mic in Android & Fully Kiosk settings', 3800);
-        } else if (isAndroid || event.error === 'no-speech') {
+        } else if (event.error === 'no-speech' && isAndroid && !state.voiceStayOn && Date.now() >= voiceWindowEndsAt) {
           voiceActive = false;
           renderVoiceState();
-          if (event.error === 'no-speech') {
-            showVoiceToast('Didn’t catch that — tap Mic and say a team name', 2200);
-          }
+          showVoiceToast('Mic timed out — tap Mic anytime to speak', 2200);
         }
       };
 
       recognition.onend = () => {
-        if (isAndroid) {
+        clearTimeout(interimCommitTimer);
+        if (!voiceActive) return;
+
+        // Keep listening if Stay On is enabled, on desktop, or while inside the 18-second Android tap window
+        const keepGoing = state.voiceStayOn || !isAndroid || Date.now() < voiceWindowEndsAt;
+        if (keepGoing) {
+          setTimeout(() => {
+            if (!voiceActive) return;
+            try {
+              recognition.start();
+            } catch {
+              // Ignore restart race
+            }
+          }, 250);
+        } else {
           voiceActive = false;
           renderVoiceState();
-          return;
-        }
-        if (voiceActive) {
-          try {
-            recognition.start();
-          } catch {
-            // Ignore restart race
-          }
+          voiceToast.classList.remove('show');
         }
       };
     }
 
     try {
       voiceActive = true;
+      voiceWindowEndsAt = Date.now() + VOICE_TAP_WINDOW_MS;
+      handledResultIndex = -1;
+      recognition.continuous = !isAndroid;
       recognition.start();
       renderVoiceState();
       const home = getTeam(state.homeTeamId).name;
       const away = getTeam(state.awayTeamId).name;
-      showVoiceToast(`Listening… say "${home}", "${away}", or "Undo"`);
+      showVoiceToast(
+        state.voiceStayOn
+          ? `Always listening… say "Goal ${home}" or "Goal ${away}"`
+          : `Listening (18s)… say "${home}", "${away}", or "Undo"`
+      );
     } catch {
       voiceActive = false;
       renderVoiceState();
@@ -318,6 +380,8 @@
 
   function stopVoice() {
     voiceActive = false;
+    voiceWindowEndsAt = 0;
+    clearTimeout(interimCommitTimer);
     if (recognition) {
       try {
         recognition.stop();
@@ -337,9 +401,28 @@
     }
   }
 
+  function toggleVoiceStayOn() {
+    state.voiceStayOn = !state.voiceStayOn;
+    saveState();
+    renderVoiceState();
+    if (voiceActive) {
+      const home = getTeam(state.homeTeamId).name;
+      const away = getTeam(state.awayTeamId).name;
+      showVoiceToast(
+        state.voiceStayOn
+          ? `Stay On enabled — say "Goal ${home}" or "Goal ${away}" anytime`
+          : `Tap-to-speak (18s window) — say "${home}" or "${away}"`
+      );
+    }
+  }
+
   function renderVoiceState() {
     btnVoice.classList.toggle('listening', voiceActive);
     voiceBtnLabel.textContent = voiceActive ? 'Listening' : 'Voice';
+    if (btnVoiceStayOn) {
+      btnVoiceStayOn.classList.toggle('active', state.voiceStayOn);
+      btnVoiceStayOn.textContent = state.voiceStayOn ? 'Stay On: ON' : 'Stay On: Off';
+    }
   }
 
   // =========================================================
@@ -697,6 +780,9 @@
   });
 
   btnVoice.addEventListener('click', toggleVoice);
+  if (btnVoiceStayOn) {
+    btnVoiceStayOn.addEventListener('click', toggleVoiceStayOn);
+  }
 
   btnSound.addEventListener('click', () => {
     state.soundEnabled = !state.soundEnabled;
